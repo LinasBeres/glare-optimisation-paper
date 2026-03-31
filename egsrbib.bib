@@ -1,0 +1,585 @@
+@String{cgforum = "Computer Graphics Forum"}
+@String{tog = "ACM TOG"}
+
+@article{li2018differentiable,
+author = {Li, Tzu-Mao and Aittala, Miika and Durand, Fr\'{e}do and Lehtinen, Jaakko},
+title = {Differentiable Monte Carlo ray tracing through edge sampling},
+year = {2018},
+issue_date = {December 2018},
+publisher = {Association for Computing Machinery},
+address = {New York, NY, USA},
+volume = {37},
+number = {6},
+issn = {0730-0301},
+url = {https://doi.org/10.1145/3272127.3275109},
+doi = {10.1145/3272127.3275109},
+abstract = {Gradient-based methods are becoming increasingly important for computer graphics, machine learning, and computer vision. The ability to compute gradients is crucial to optimization, inverse problems, and deep learning. In rendering, the gradient is required with respect to variables such as camera parameters, light sources, scene geometry, or material appearance. However, computing the gradient of rendering is challenging because the rendering integral includes visibility terms that are not differentiable. Previous work on differentiable rendering has focused on approximate solutions. They often do not handle secondary effects such as shadows or global illumination, or they do not provide the gradient with respect to variables other than pixel coordinates.We introduce a general-purpose differentiable ray tracer, which, to our knowledge, is the first comprehensive solution that is able to compute derivatives of scalar functions over a rendered image with respect to arbitrary scene parameters such as camera pose, scene geometry, materials, and lighting parameters. The key to our method is a novel edge sampling algorithm that directly samples the Dirac delta functions introduced by the derivatives of the discontinuous integrand. We also develop efficient importance sampling methods based on spatial hierarchies. Our method can generate gradients in times running from seconds to minutes depending on scene complexity and desired precision.We interface our differentiable ray tracer with the deep learning library PyTorch and show prototype applications in inverse rendering and the generation of adversarial examples for neural networks.},
+journal = {ACM Trans. Graph.},
+month = dec,
+articleno = {222},
+numpages = {11},
+keywords = {ray tracing, inverse rendering, differentiable programming}
+}
+
+@article{Loubet2019Reparameterizing,
+    author = {Guillaume Loubet and Nicolas Holzschuch and Wenzel Jakob},
+    title = {Reparameterizing Discontinuous Integrands for Differentiable Rendering},
+    journal = {Transactions on Graphics (Proceedings of SIGGRAPH Asia)},
+    volume = {38},
+    number = {6},
+    year = {2019},
+    month = dec,
+    doi = {10.1145/3355089.3356510}
+}
+
+@article{bangaru2020unbiased,
+author = {Bangaru, Sai Praveen and Li, Tzu-Mao and Durand, Fr\'{e}do},
+title = {Unbiased warped-area sampling for differentiable rendering},
+year = {2020},
+issue_date = {December 2020},
+publisher = {Association for Computing Machinery},
+address = {New York, NY, USA},
+volume = {39},
+number = {6},
+issn = {0730-0301},
+url = {https://doi.org/10.1145/3414685.3417833},
+doi = {10.1145/3414685.3417833},
+abstract = {Differentiable rendering computes derivatives of the light transport equation with respect to arbitrary 3D scene parameters, and enables various applications in inverse rendering and machine learning. We present an unbiased and efficient differentiable rendering algorithm that does not require explicit boundary sampling. We apply the divergence theorem to the derivative of the rendering integral to convert the boundary integral into an area integral. We rewrite the converted area integral to a form that is suitable for Monte Carlo rendering. We then develop an efficient Monte Carlo sampling algorithm for solving the area integral. Our method can be easily plugged into a traditional path tracer and does not require dedicated data structures for sampling boundaries.We analyze the convergence properties through bias-variance metrics, and demonstrate our estimator's advantages over existing methods for some synthetic inverse rendering examples.},
+journal = {ACM Trans. Graph.},
+month = nov,
+articleno = {245},
+numpages = {18},
+keywords = {differentiable rendering, differentiating visibility, inverse graphics, light transport}
+}
+
+@article{jakob2022drjit,
+    author = {Wenzel Jakob and Sébastien Speierer and Nicolas Roussel and Delio Vicini},
+    title = {Dr.Jit: A Just-In-Time Compiler for Differentiable Rendering},
+    journal = {Transactions on Graphics (Proceedings of SIGGRAPH)},
+    volume = {41},
+    number = {4},
+    year = {2022},
+    month = jul,
+    doi = {10.1145/3528223.3530099}
+}
+
+@article{nimier2020radiative,
+    author = {Merlin Nimier-David and Sébastien Speierer and Benoît Ruiz and Wenzel Jakob},
+    title = {Radiative Backpropagation: An Adjoint Method for Lightning-Fast Differentiable Rendering},
+    journal = {Transactions on Graphics (Proceedings of SIGGRAPH)},
+    volume = {39},
+    number = {4},
+    year = {2020},
+    month = jul,
+    doi = {10.1145/3386569.3392406}
+}
+
+@article{weier2024practical,
+  title   = {Practical Inverse Rendering of Textured and Translucent Appearance},
+  author  = {Philippe Weier and J\\'{e}r\\'{e}my Riviere and Ruslan Guseinov and Stephan Garbin and Philipp Slusallek and Bernd Bickel and Thabo Beeler and Delio Vicini},
+  year    = 2025,
+  month   = aug,
+  journal = {Transactions on Graphics (Proceedings of SIGGRAPH)},
+  volume  = 44,
+  number  = 4,
+  doi     = {10.1145/3730855}
+}
+
+@inproceedings{deng2022reconstructing,
+author = {Deng, Xi and Luan, Fujun and Walter, Bruce and Bala, Kavita and Marschner, Steve},
+title = {Reconstructing Translucent Objects using Differentiable Rendering},
+year = {2022},
+isbn = {9781450393379},
+publisher = {Association for Computing Machinery},
+address = {New York, NY, USA},
+url = {https://doi.org/10.1145/3528233.3530714},
+doi = {10.1145/3528233.3530714},
+abstract = {Inverse rendering is a powerful approach to modeling objects from photographs, and we extend previous techniques to handle translucent materials that exhibit subsurface scattering. Representing translucency using a heterogeneous bidirectional scattering-surface reflectance distribution function (BSSRDF), we extend the framework of path-space differentiable rendering to accommodate both surface and subsurface reflection. This introduces new types of paths requiring new methods for sampling moving discontinuities in material space that arise from visibility and moving geometry. We use this differentiable rendering method in an end-to-end approach that jointly recovers heterogeneous translucent materials (represented by a BSSRDF) and detailed geometry of an object (represented by a mesh) from a sparse set of measured 2D images in a coarse-to-fine framework incorporating Laplacian preconditioning for the geometry. To efficiently optimize our models in the presence of the Monte Carlo noise introduced by the BSSRDF integral, we introduce a dual-buffer method for evaluating the L2 image loss. This efficiently avoids potential bias in gradient estimation due to the correlation of estimates for image pixels and their derivatives and enables correct convergence of the optimizer even when using low sample counts in the renderer. We validate our derivatives by comparing against finite differences and demonstrate the effectiveness of our technique by comparing inverse-rendering performance with previous methods. We show superior reconstruction quality on a set of synthetic and real-world translucent objects as compared to previous methods that model only surface reflection.},
+booktitle = {ACM SIGGRAPH 2022 Conference Proceedings},
+articleno = {38},
+numpages = {10},
+keywords = {appearance acquisition, differentiable rendering, ray tracing, subsurface scattering},
+location = {Vancouver, BC, Canada},
+series = {SIGGRAPH '22}
+}
+
+@InProceedings{azinovic2019inverse,
+author = {Azinovic, Dejan and Li, Tzu-Mao and Kaplanyan, Anton and Niessner, Matthias},
+title = {Inverse Path Tracing for Joint Material and Lighting Estimation},
+booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+month = {June},
+year = {2019}
+}
+
+@software{mitsuba3,
+    title = {Mitsuba 3 renderer},
+    author = {Wenzel Jakob and Sébastien Speierer and Nicolas Roussel and Merlin Nimier-David and Delio Vicini and Tizian Zeltner and Baptiste Nicolet and Miguel Crespo and Vincent Leroy and Ziyi Zhang},
+    note = {https://mitsuba-renderer.org},
+    version = {3.8.0},
+    year = 2022
+}
+
+@article{nimierDavidVicini2019Mitsuba2,
+    author = {Merlin Nimier-David and Delio Vicini and Tizian Zeltner and Wenzel Jakob},
+    title = {Mitsuba 2: A Retargetable Forward and Inverse Renderer},
+    journal = {Transactions on Graphics (Proceedings of SIGGRAPH Asia)},
+    volume = {38},
+    number = {6},
+    year = {2019},
+    month = dec,
+    doi = {10.1145/3355089.3356498}
+}
+
+@article{vicini2021PathReplay,
+    author = {Delio Vicini and Sébastien Speierer and Wenzel Jakob},
+    title = {Path Replay Backpropagation: Differentiating Light Paths using Constant Memory and Linear Time},
+    journal = {Transactions on Graphics (Proceedings of SIGGRAPH)},
+    volume = {40},
+    number = {4},
+    pages = {108:1--108:14},
+    year = {2021},
+    month = aug,
+    doi = {10.1145/3450626.3459804}
+}
+
+
+@inproceedings{loper2014opendr,
+  title={OpenDR: An approximate differentiable renderer},
+  author={Loper, Matthew M and Black, Michael J},
+  booktitle={European Conference on Computer Vision},
+  pages={154--169},
+  year={2014},
+  organization={Springer}
+}
+
+@InProceedings{liu2019softras,
+author = {Liu, Shichen and Li, Tianye and Chen, Weikai and Li, Hao},
+title = {Soft Rasterizer: A Differentiable Renderer for Image-Based 3D Reasoning},
+booktitle = {Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)},
+month = {October},
+year = {2019}
+}
+
+@article{zhang2023projective,
+    author = {Ziyi Zhang and Nicolas Roussel and Wenzel Jakob},
+    title = {Projective Sampling for Differentiable Rendering of Geometry},
+    journal = {Transactions on Graphics (Proceedings of SIGGRAPH Asia)},
+    volume = {42},
+    number = {6},
+    year = {2023},
+    month = dec,
+    doi = {10.1145/3618385}
+}
+
+@article{zhang2020pathspace,
+author = {Zhang, Cheng and Miller, Bailey and Yan, Kai and Gkioulekas, Ioannis and Zhao, Shuang},
+title = {Path-space differentiable rendering},
+year = {2020},
+issue_date = {August 2020},
+publisher = {Association for Computing Machinery},
+address = {New York, NY, USA},
+volume = {39},
+number = {4},
+issn = {0730-0301},
+url = {https://doi.org/10.1145/3386569.3392383},
+doi = {10.1145/3386569.3392383},
+abstract = {Physics-based differentiable rendering, the estimation of derivatives of radiometric measures with respect to arbitrary scene parameters, has a diverse array of applications from solving analysis-by-synthesis problems to training machine learning pipelines incorporating forward rendering processes. Unfortunately, general-purpose differentiable rendering remains challenging due to the lack of efficient estimators as well as the need to identify and handle complex discontinuities such as visibility boundaries.In this paper, we show how path integrals can be differentiated with respect to arbitrary differentiable changes of a scene. We provide a detailed theoretical analysis of this process and establish new differentiable rendering formulations based on the resulting differential path integrals. Our path-space differentiable rendering formulation allows the design of new Monte Carlo estimators that offer significantly better efficiency than state-of-the-art methods in handling complex geometric discontinuities and light transport phenomena such as caustics.We validate our method by comparing our derivative estimates to those generated using the finite-difference method. To demonstrate the effectiveness of our technique, we compare inverse-rendering performance with a few state-of-the-art differentiable rendering methods.},
+journal = {ACM Trans. Graph.},
+month = aug,
+articleno = {143},
+numpages = {19},
+keywords = {Monte Carlo rendering, differentiable rendering, path integral}
+}
+
+@InProceedings{kato2018neural,
+author = {Kato, Hiroharu and Ushiku, Yoshitaka and Harada, Tatsuya},
+title = {Neural 3D Mesh Renderer},
+booktitle = {Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)},
+month = {June},
+year = {2018}
+}
+
+@inproceedings{goel2020differentiable,
+  title={Shape and viewpoint without keypoints},
+  author={Goel, Shubham and Kanazawa, Angjoo and Malik, Jitendra},
+  booktitle={European Conference on Computer Vision},
+  pages={88--104},
+  year={2020},
+  organization={Springer}
+}
+
+@inproceedings{ward1994radiance,
+author = {Ward, Gregory J.},
+title = {The RADIANCE lighting simulation and rendering system},
+year = {1994},
+isbn = {0897916670},
+publisher = {Association for Computing Machinery},
+address = {New York, NY, USA},
+url = {https://doi.org/10.1145/192161.192286},
+doi = {10.1145/192161.192286},
+abstract = {This paper describes a physically-based rendering system tailored to the demands of lighting design and architecture. The simulation uses a light-backwards ray-tracing method with extensions to efficiently solve the rendering equation under most conditions. This includes specular, diffuse and directional-diffuse reflection and transmission in any combination to any level in any environment, including complicated, curved geometries. The simulation blends deterministic and stochastic ray-tracing techniques to achieve the best balance between speed and accuracy in its local and global illumination methods. Some of the more interesting techniques are outlined, with references to more detailed descriptions elsewhere. Finally, examples are given of successful applications of this free software by others.},
+booktitle = {Proceedings of the 21st Annual Conference on Computer Graphics and Interactive Techniques},
+pages = {459–472},
+numpages = {14},
+keywords = {Monte Carlo, lighting simulation, physically-based rendering, radiosity, ray-tracing},
+series = {SIGGRAPH '94}
+}
+
+@InProceedings{wu2021how,
+    author    = {Wu, Yicheng and He, Qiurui and Xue, Tianfan and Garg, Rahul and Chen, Jiawen and Veeraraghavan, Ashok and Barron, Jonathan T.},
+    title     = {How To Train Neural Networks for Flare Removal},
+    booktitle = {Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)},
+    month     = {October},
+    year      = {2021},
+    pages     = {2239-2247}
+}
+
+@article{dai2022flare7k,
+  title={Flare7k: A phenomenological nighttime flare removal dataset},
+  author={Dai, Yuekun and Li, Chongyi and Zhou, Shangchen and Feng, Ruicheng and Loy, Chen Change},
+  journal={Advances in Neural Information Processing Systems},
+  volume={35},
+  pages={3926--3937},
+  year={2022}
+}
+
+@TECHREPORT{cie1995ugr,
+    author = {{CIE}},
+    title = {Discomfort Glare in Interior Lighting},
+    institution = {International Commission on Illumination},
+    number = {CIE 117-1995},
+    year = {1995},
+    isbn = {978-3-900734-70-1},
+    doi = {10.25039/TR.117.1995}
+}
+
+@article{carlucci2015review,
+title = {A review of indices for assessing visual comfort with a view to their use in optimization processes to support building integrated design},
+journal = {Renewable and Sustainable Energy Reviews},
+volume = {47},
+pages = {1016-1033},
+year = {2015},
+issn = {1364-0321},
+doi = {https://doi.org/10.1016/j.rser.2015.03.062},
+url = {https://www.sciencedirect.com/science/article/pii/S1364032115002154},
+author = {Salvatore Carlucci and Francesco Causone and Francesco {De Rosa} and Lorenzo Pagliano},
+keywords = {Visual comfort, Visual comfort assessment, Visual discomfort indices, Glare, Daylight, Lighting, Objective functions},
+abstract = {In the last decades, several studies aimed at assessing some specified aspects of visual comfort characterizing the relationship between the human needs and the light environment, such as an available amount of light, light uniformity, light quality in rendering colors, and predicting the risk of glare for space occupants. For each of them, a (still growing) number of indices and metrics have been proposed in the literature and standards. In the present work, they are described, categorized according to common features, and finally discussed. As in the case of long-term thermal comfort indices, such visual comfort indices and their summation over a specified calculation period might be used for driving optimization processes to support a more conscious integrated design of buildings. To that purpose, the choice among the available visual comfort indices needs to be informed by an analysis of their features and implications. We present recommendations for use, and suggest areas where improvement is needed for their use in optimization processes to support buildings׳ design.}
+}
+
+@article{pierson2018review,
+author = {Clotilde Pierson and Jan Wienold and Magali Bodart},
+title = {Review of Factors Influencing Discomfort Glare Perception from Daylight},
+journal = {LEUKOS},
+volume = {14},
+number = {3},
+pages = {111--148},
+year = {2018},
+publisher = {Taylor \& Francis},
+doi = {10.1080/15502724.2018.1428617},
+URL = {
+        https://doi.org/10.1080/15502724.2018.1428617
+},
+eprint = {
+        https://doi.org/10.1080/15502724.2018.1428617
+}
+}
+
+@article{ekim2026perception,
+title = {Perception of discomfort glare in relation to the CIE Unified Glare Rating scale (UGR) and the impact of ambient light on both UGR and Subjective Glare Indexes (SGIs)},
+journal = {Indoor Environments},
+volume = {3},
+number = {1},
+pages = {100149},
+year = {2026},
+issn = {2950-3620},
+doi = {https://doi.org/10.1016/j.indenv.2026.100149},
+url = {https://www.sciencedirect.com/science/article/pii/S2950362026000019},
+author = {Zeynep {Ekim Olsson} and Tommy Govén and Madeleine Selvander and Thorbjörn Laike and Klas Sjöberg},
+keywords = {Discomfort glare, Self-reports, Glare scales, Ambient light, Visual comfort},
+abstract = {The Unified Glare Rating (UGR) method defined by the International Commission on Illumination is practically the only one used for evaluation of discomfort glare in the lighting design process. However, it is unclear if this method aligns with subjective discomfort glare measures using subjective glare indexes (SGIs). We compared calculated UGR values with commonly used subjective discomfort glare scales across five common office lighting systems. In a controlled laboratory setting with three studies, fifty-nine participants evaluated the degree of perceived discomfort from the selected lighting systems. The findings indicate that classical SGIs were not consistent with UGR values and individual factors (age, sex and emotional state) can influence the discomfort sensitivity. Furthermore, the findings provide new insights into how ambient light levels and viewing direction affect both calculated discomfort glare and perceived discomfort glare. Collectively, these findings deepen the understanding of discomfort glare and underscore the need to refine glare evaluation methods, with direct implications for office lighting design and standards.}
+}
+
+@article{wienold2006evaluation,
+title = {Evaluation methods and development of a new glare prediction model for daylight environments with the use of CCD cameras},
+journal = {Energy and Buildings},
+volume = {38},
+number = {7},
+pages = {743-757},
+year = {2006},
+note = {Special Issue on Daylighting Buildings},
+issn = {0378-7788},
+doi = {https://doi.org/10.1016/j.enbuild.2006.03.017},
+url = {https://www.sciencedirect.com/science/article/pii/S0378778806000715},
+author = {Jan Wienold and Jens Christoffersen},
+keywords = {Daylight, Comfort, Discomfort glare, RADIANCE, CCD camera, Daylight glare probability},
+abstract = {Daylighting and the impact of daylighting strategies on the visual environment continue to be a vital issue for building occupants due to visual comfort and user acceptance of luminous indoor environments. Some of the critical factors affecting the level of visual comfort and quality in daylit office spaces include glare, window luminances, and luminance ratios within the field of view. One of the goals of this study was to provide new insight into the impact of luminance distributions on glare. The luminance distribution within the field of view was recorded using CCD camera-based luminance mapping technology. The technology provides a great potential for improved understandings of the relation between measured lighting conditions and user response. With the development of the RADIANCE based evaluation tool “evalglare”, it became possible to analyse glare according to a number of daylight glare prediction models as well as contrast ratios in various daylit situations (workplace, VDU). User assessments at two locations (Copenhagen, Freiburg) with more than 70 subjects under various daylighting conditions were performed in order to assess existing glare models and to provide a reliable database for the development of a new glare prediction model. The comparison of the results of the user assessments with existing models clearly shows the great potential for improving glare prediction models. For the window luminance a squared correlation factor of only 0.12 and for the daylight glare index (DGI) of 0.56 were found. Due to the low predictive power of existing glare prediction models a new index, daylight glare probability (DGP), was developed and is present[48;48;117;1824;1872ted in this paper. DGP is a function of the vertical eye illuminance as well as on the glare source luminance, its solid angle and its position index. The DGP showed a very strong correlation (squared correlation factor of 0.94) with the user's response regarding glare perception.}
+}
+
+@inproceedings{teh2025automated,
+  title     = {Automated design of compound lenses with discrete-continuous optimization},
+  author    = {Teh, Arjun and Vicini, Delio and Bickel, Bernd and Gkioulekas, Ioannis and O'Toole, Matthew},
+  year      = 2025,
+  publisher = {Association for Computing Machinery},
+  address   = {New York, NY, USA},
+  series    = {SA Conference Papers '25},
+  doi       = {10.1145/3757377.3763850},
+  isbn      = 9798400721373,
+  articleno = 47,
+  numpages  = 11
+}
+
+@article{lipp2023view,
+author = {Lipp, Lukas and Hahn, David and Ecormier-Nocca, Pierre and Rist, Florian and Wimmer, Michael},
+title = {View-Independent Adjoint Light Tracing for Lighting Design Optimization},
+year = {2024},
+issue_date = {June 2024},
+publisher = {Association for Computing Machinery},
+address = {New York, NY, USA},
+volume = {43},
+number = {3},
+issn = {0730-0301},
+url = {https://doi.org/10.1145/3662180},
+doi = {10.1145/3662180},
+abstract = {Differentiable rendering methods promise the ability to optimize various parameters of three-dimensional (3D) scenes to achieve a desired result. However, lighting design has so far received little attention in this field. In this article, we introduce a method that enables continuous optimization of the arrangement of luminaires in a 3D scene via differentiable light tracing. Our experiments show two major issues when attempting to apply existing methods from differentiable path tracing to this problem: First, many rendering methods produce images, which restricts the ability of a designer to define lighting objectives to image space. Second, most previous methods are designed for scene geometry or material optimization and have not been extensively tested for the case of optimizing light sources. Currently available differentiable ray-tracing methods do not provide satisfactory performance, even on fairly basic test cases in our experience. In this article, we propose, to the best of our knowledge, a novel adjoint light tracing method that overcomes these challenges and enables gradient-based lighting design optimization in a view-independent (camera-free) way. Thus, we allow the user to paint illumination targets directly onto the 3D scene or use existing baked illumination data (e.g.,&nbsp;light maps). Using modern ray-tracing hardware, we achieve interactive performance. We find light tracing advantageous over path tracing in this setting, as it naturally handles irregular geometry, resulting in less noise and improved optimization convergence. We compare our adjoint gradients to state-of-the-art image-based differentiable rendering methods. We also demonstrate that our gradient data works with various common optimization algorithms, providing good convergence behaviour. Qualitative comparisons with real-world scenes underline the practical applicability of our method.},
+journal = {ACM Trans. Graph.},
+month = may,
+articleno = {35},
+numpages = {16},
+keywords = {Lighting design, differentiable rendering, global illumination, optimization, ray tracing}
+}
+
+@article{aittala2016reflectance,
+author = {Aittala, Miika and Aila, Timo and Lehtinen, Jaakko},
+title = {Reflectance modeling by neural texture synthesis},
+year = {2016},
+issue_date = {July 2016},
+publisher = {Association for Computing Machinery},
+address = {New York, NY, USA},
+volume = {35},
+number = {4},
+issn = {0730-0301},
+url = {https://doi.org/10.1145/2897824.2925917},
+doi = {10.1145/2897824.2925917},
+abstract = {We extend parametric texture synthesis to capture rich, spatially varying parametric reflectance models from a single image. Our input is a single head-lit flash image of a mostly flat, mostly stationary (textured) surface, and the output is a tile of SVBRDF parameters that reproduce the appearance of the material. No user intervention is required. Our key insight is to make use of a recent, powerful texture descriptor based on deep convolutional neural network statistics for "softly" comparing the model prediction and the examplars without requiring an explicit point-to-point correspondence between them. This is in contrast to traditional reflectance capture that requires pointwise constraints between inputs and outputs under varying viewing and lighting conditions. Seen through this lens, our method is an indirect algorithm for fitting photorealistic SVBRDFs. The problem is severely ill-posed and non-convex. To guide the optimizer towards desirable solutions, we introduce a soft Fourier-domain prior for encouraging spatial stationarity of the reflectance parameters and their correlations, and a complementary preconditioning technique that enables efficient exploration of such solutions by L-BFGS, a standard non-linear numerical optimizer.},
+journal = {ACM Trans. Graph.},
+month = jul,
+articleno = {65},
+numpages = {13},
+keywords = {texture synthesis, material appearance, convolutional neural networks, appearance capture, SVBRDF}
+}
+
+@article{deschaintre2018single,
+author = {Deschaintre, Valentin and Aittala, Miika and Durand, Fredo and Drettakis, George and Bousseau, Adrien},
+title = {Single-image SVBRDF capture with a rendering-aware deep network},
+year = {2018},
+issue_date = {August 2018},
+publisher = {Association for Computing Machinery},
+address = {New York, NY, USA},
+volume = {37},
+number = {4},
+issn = {0730-0301},
+url = {https://doi.org/10.1145/3197517.3201378},
+doi = {10.1145/3197517.3201378},
+abstract = {Texture, highlights, and shading are some of many visual cues that allow humans to perceive material appearance in single pictures. Yet, recovering spatially-varying bi-directional reflectance distribution functions (SVBRDFs) from a single image based on such cues has challenged researchers in computer graphics for decades. We tackle lightweight appearance capture by training a deep neural network to automatically extract and make sense of these visual cues. Once trained, our network is capable of recovering per-pixel normal, diffuse albedo, specular albedo and specular roughness from a single picture of a flat surface lit by a hand-held flash. We achieve this goal by introducing several innovations on training data acquisition and network design. For training, we leverage a large dataset of artist-created, procedural SVBRDFs which we sample and render under multiple lighting directions. We further amplify the data by material mixing to cover a wide diversity of shading effects, which allows our network to work across many material classes. Motivated by the observation that distant regions of a material sample often offer complementary visual cues, we design a network that combines an encoder-decoder convolutional track for local feature extraction with a fully-connected track for global feature extraction and propagation. Many important material effects are view-dependent, and as such ambiguous when observed in a single image. We tackle this challenge by defining the loss as a differentiable SVBRDF similarity metric that compares the renderings of the predicted maps against renderings of the ground truth from several lighting and viewing directions. Combined together, these novel ingredients bring clear improvement over state of the art methods for single-shot capture of spatially varying BRDFs.},
+journal = {ACM Trans. Graph.},
+month = jul,
+articleno = {128},
+numpages = {15},
+keywords = {material capture, deep learning, appearance capture, SVBRDF}
+}
+
+@article{gao2019deep,
+author = {GAO, DUAN and Li, Xiao and Dong, Yue and Peers, Pieter and Xu, Kun and Tong, Xin},
+title = {Deep inverse rendering for high-resolution SVBRDF estimation from an arbitrary number of images},
+year = {2019},
+issue_date = {August 2019},
+publisher = {Association for Computing Machinery},
+address = {New York, NY, USA},
+volume = {38},
+number = {4},
+issn = {0730-0301},
+url = {https://doi.org/10.1145/3306346.3323042},
+doi = {10.1145/3306346.3323042},
+abstract = {In this paper we present a unified deep inverse rendering framework for estimating the spatially-varying appearance properties of a planar exemplar from an arbitrary number of input photographs, ranging from just a single photograph to many photographs. The precision of the estimated appearance scales from plausible when the input photographs fails to capture all the reflectance information, to accurate for large input sets. A key distinguishing feature of our framework is that it directly optimizes for the appearance parameters in a latent embedded space of spatially-varying appearance, such that no handcrafted heuristics are needed to regularize the optimization. This latent embedding is learned through a fully convolutional auto-encoder that has been designed to regularize the optimization. Our framework not only supports an arbitrary number of input photographs, but also at high resolution. We demonstrate and evaluate our deep inverse rendering solution on a wide variety of publicly available datasets.},
+journal = {ACM Trans. Graph.},
+month = jul,
+articleno = {134},
+numpages = {15},
+keywords = {material capture, deep learning, auto-encoder, SVBRDF}
+}
+
+@article{jakob2014comprehensive,
+author = {Jakob, Wenzel and d'Eon, Eugene and Jakob, Otto and Marschner, Steve},
+title = {A comprehensive framework for rendering layered materials},
+year = {2014},
+issue_date = {July 2014},
+publisher = {Association for Computing Machinery},
+address = {New York, NY, USA},
+volume = {33},
+number = {4},
+issn = {0730-0301},
+url = {https://doi.org/10.1145/2601097.2601139},
+doi = {10.1145/2601097.2601139},
+abstract = {We present a general and practical method for computing BSDFs of layered materials. Its ingredients are transport-theoretical models of isotropic or anisotropic scattering layers and smooth or rough boundaries of conductors and dielectrics. Following expansion into a directional basis that supports arbitrary composition, we are able to efficiently and accurately synthesize BSDFs for a great variety of layered structures.Reflectance models created by our system correctly account for multiple scattering within and between layers, and in the context of a rendering system they are efficient to evaluate and support texturing and exact importance sampling. Although our approach essentially involves tabulating reflectance functions in a Fourier basis, the generated models are compact to store due to the inherent sparsity of our representation, and are accurate even for narrowly peaked functions. While methods for rendering general layered surfaces have been investigated in the past, ours is the first system that supports arbitrary layer structures while remaining both efficient and accurate.We validate our model by comparing to measurements of real-world examples of layered materials, and we demonstrate an interactive visual design tool that enables easy exploration of the space of layered materials. We provide a fully practical, high-performance implementation in an open-source rendering system.},
+journal = {ACM Trans. Graph.},
+month = jul,
+articleno = {118},
+numpages = {14},
+keywords = {BRDF, BSDF, albedo problem, importance sampling, layered materials, linear transport theory}
+}
+
+@article{guo2018material,
+author = {Guo, Yu and Ha\v{s}an, Milo\v{s} and Zhao, Shuang},
+title = {Position-free monte carlo simulation for arbitrary layered BSDFs},
+year = {2018},
+issue_date = {December 2018},
+publisher = {Association for Computing Machinery},
+address = {New York, NY, USA},
+volume = {37},
+number = {6},
+issn = {0730-0301},
+url = {https://doi.org/10.1145/3272127.3275053},
+doi = {10.1145/3272127.3275053},
+abstract = {Real-world materials are often layered: metallic paints, biological tissues, and many more. Variation in the interface and volumetric scattering properties of the layers leads to a rich diversity of material appearances from anisotropic highlights to complex textures and relief patterns. However, simulating light-layer interactions is a challenging problem. Past analytical or numerical solutions either introduce several approximations and limitations, or rely on expensive operations on discretized BSDFs, preventing the ability to freely vary the layer properties spatially. We introduce a new unbiased layered BSDF model based on Monte Carlo simulation, whose only assumption is the layer assumption itself. Our novel position-free path formulation is fundamentally more powerful at constructing light transport paths than generic light transport algorithms applied to the special case of flat layers, since it is based on a product of solid angle instead of area measures, so does not contain the high-variance geometry terms needed in the standard formulation. We introduce two techniques for sampling the position-free path integral, a forward path tracer with next-event estimation and a full bidirectional estimator. We show a number of examples, featuring multiple layers with surface and volumetric scattering, surface and phase function anisotropy, and spatial variation in all parameters.},
+journal = {ACM Trans. Graph.},
+month = dec,
+articleno = {279},
+numpages = {14},
+keywords = {BSDF, Monte Carlo integration, layered materials}
+}
+
+@article{tseng2021differentiable,
+author = {Tseng, Ethan and Mosleh, Ali and Mannan, Fahim and St-Arnaud, Karl and Sharma, Avinash and Peng, Yifan and Braun, Alexander and Nowrouzezahrai, Derek and Lalonde, Jean-Fran\c{c}ois and Heide, Felix},
+title = {Differentiable Compound Optics and Processing Pipeline Optimization for End-to-end Camera Design},
+year = {2021},
+issue_date = {April 2021},
+publisher = {Association for Computing Machinery},
+address = {New York, NY, USA},
+volume = {40},
+number = {2},
+issn = {0730-0301},
+url = {https://doi.org/10.1145/3446791},
+doi = {10.1145/3446791},
+abstract = {Most modern commodity imaging systems we use directly for photography—or indirectly rely on for downstream applications—employ optical systems of multiple lenses that must balance deviations from perfect optics, manufacturing constraints, tolerances, cost, and footprint. Although optical designs often have complex interactions with downstream image processing or analysis tasks, today’s compound optics are designed in isolation from these interactions. Existing optical design tools aim to minimize optical aberrations, such as deviations from Gauss’ linear model of optics, instead of application-specific losses, precluding joint optimization with hardware image signal processing (ISP) and highly parameterized neural network processing. In this article, we propose an optimization method for compound optics that lifts these limitations. We optimize entire lens systems jointly with hardware and software image processing pipelines, downstream neural network processing, and application-specific end-to-end losses. To this end, we propose a learned, differentiable forward model for compound optics and an alternating proximal optimization method that handles function compositions with highly varying parameter dimensions for optics, hardware ISP, and neural nets. Our method integrates seamlessly atop existing optical design tools, such as Zemax. We can thus assess our method across many camera system designs and end-to-end applications. We validate our approach in an automotive camera optics setting—together with hardware ISP post processing and detection—outperforming classical optics designs for automotive object detection and traffic light state detection. For human viewing tasks, we optimize optics and processing pipelines for dynamic outdoor scenarios and dynamic low-light imaging. We outperform existing compartmentalized design or fine-tuning methods qualitatively and quantitatively, across all domain-specific applications tested.},
+journal = {ACM Trans. Graph.},
+month = jun,
+articleno = {18},
+numpages = {19},
+keywords = {Compound optics, computational imaging, end-to-end image processing, optics design, deep learning}
+}
+
+@inproceedings{teh2025automated,
+author = {Teh, Arjun and Vicini, Delio and Bickel, Bernd and Gkioulekas, Ioannis and O'Toole, Matthew},
+title = {Automated design of compound lenses with discrete-continuous optimization},
+year = {2025},
+isbn = {9798400721373},
+publisher = {Association for Computing Machinery},
+address = {New York, NY, USA},
+url = {https://doi.org/10.1145/3757377.3763850},
+doi = {10.1145/3757377.3763850},
+abstract = {We introduce a method that automatically and jointly updates both continuous and discrete parameters of a compound lens design, to improve its performance in terms of sharpness, speed, or both. Previous methods for compound lens design use gradient-based optimization to update continuous parameters (e.g., curvature of individual lens elements) of a given lens topology, requiring extensive expert intervention to realize topology changes. By contrast, our method can additionally optimize discrete parameters such as number and type (e.g., singlet or doublet) of lens elements. Our method achieves this capability by combining gradient-based optimization with a tailored Markov chain Monte Carlo sampling algorithm, using transdimensional mutation and paraxial projection operations for efficient global exploration. We show experimentally on a variety of lens design tasks that our method effectively explores an expanded design space of compound lenses, producing better designs than previous methods and pushing the envelope of speed-sharpness tradeoffs achievable by automated lens design.},
+booktitle = {Proceedings of the SIGGRAPH Asia 2025 Conference Papers},
+articleno = {47},
+numpages = {11},
+keywords = {lens design, Markov chain Monte Carlo, differentiable rendering, geometric optics},
+location = {
+},
+series = {SA Conference Papers '25}
+}
+
+@article{sun2021lens,
+author = {Sun, Qilin and Wang, Congli and Fu, Qiang and Dun, Xiong and Heidrich, Wolfgang},
+title = {End-to-end complex lens design with differentiate ray tracing},
+year = {2021},
+issue_date = {August 2021},
+publisher = {Association for Computing Machinery},
+address = {New York, NY, USA},
+volume = {40},
+number = {4},
+issn = {0730-0301},
+url = {https://doi.org/10.1145/3450626.3459674},
+doi = {10.1145/3450626.3459674},
+abstract = {Imaging systems have long been designed in separated steps: experience-driven optical design followed by sophisticated image processing. Although recent advances in computational imaging aim to bridge the gap in an end-to-end fashion, the image formation models used in these approaches have been quite simplistic, built either on simple wave optics models such as Fourier transform, or on similar paraxial models. Such models only support the optimization of a single lens surface, which limits the achievable image quality.To overcome these challenges, we propose a general end-to-end complex lens design framework enabled by a differentiable ray tracing image formation model. Specifically, our model relies on the differentiable ray tracing rendering engine to render optical images in the full field by taking into account all on/off-axis aberrations governed by the theory of geometric optics. Our design pipeline can jointly optimize the lens module and the image reconstruction network for a specific imaging task. We demonstrate the effectiveness of the proposed method on two typical applications, including large field-of-view imaging and extended depth-of-field imaging. Both simulation and experimental results show superior image quality compared with conventional lens designs. Our framework offers a competitive alternative for the design of modern imaging systems.},
+journal = {ACM Trans. Graph.},
+month = jul,
+articleno = {71},
+numpages = {13},
+keywords = {complex lens, differentiable, end-to-end, raytracing}
+}
+
+@article{luckiesh1949brightness,
+  title={Brightness in Visual Field at Borderline between Comfort and Discomfort (BCD).},
+  author={Luckiesh, Matthew},
+  journal={Illuminating engineering},
+  volume={44},
+  pages={650--670},
+  year={1949}
+}
+
+@article{blaszczak2013method,
+  title={Method for evaluating discomfort glare based on the analysis of a digital image of an illuminated interior},
+  author={B{\l}aszczak, Urszula Joanna},
+  journal={Metrology and Measurement Systems},
+  volume={20},
+  number={4},
+  pages={623--634},
+  year={2013},
+  publisher={Polska Akademia Nauk. Czasopisma i Monografie PAN}
+}
+
+
+@inproceedings{spencer1995,
+author = {Spencer, Greg and Shirley, Peter and Zimmerman, Kurt and Greenberg, Donald P.},
+title = {Physically-based glare effects for digital images},
+year = {1995},
+isbn = {0897917014},
+publisher = {Association for Computing Machinery},
+address = {New York, NY, USA},
+url = {https://doi.org/10.1145/218380.218466},
+doi = {10.1145/218380.218466},
+booktitle = {Proceedings of the 22nd Annual Conference on Computer Graphics and Interactive Techniques},
+pages = {325–334},
+numpages = {10},
+keywords = {bloom, flare, glare, lenticular halo, vision},
+series = {SIGGRAPH '95}
+}
+
+@INPROCEEDINGS{kakimoto2004,
+  author={Kakimoto, M. and Matsuoka, K. and Nishita, T. and Naemura, T. and Harashima, H.},
+  booktitle={12th Pacific Conference on Computer Graphics and Applications, 2004. PG 2004. Proceedings.}, 
+  title={Glare generation based on wave optics}, 
+  year={2004},
+  volume={},
+  number={},
+  pages={133-140},
+  keywords={Apertures;Shape;Light sources;Optical diffraction;Fourier transforms;Eyelashes;Corona;Cameras;Computational modeling;Optical reflection},
+  doi={10.1109/PCCGA.2004.1348343}}
+  
+  @article{wienold2006,
+title = {Evaluation methods and development of a new glare prediction model for daylight environments with the use of CCD cameras},
+journal = {Energy and Buildings},
+volume = {38},
+number = {7},
+pages = {743-757},
+year = {2006},
+note = {Special Issue on Daylighting Buildings},
+issn = {0378-7788},
+doi = {https://doi.org/10.1016/j.enbuild.2006.03.017},
+url = {https://www.sciencedirect.com/science/article/pii/S0378778806000715},
+author = {Jan Wienold and Jens Christoffersen},
+keywords = {Daylight, Comfort, Discomfort glare, RADIANCE, CCD camera, Daylight glare probability},
+abstract = {Daylighting and the impact of daylighting strategies on the visual environment continue to be a vital issue for building occupants due to visual comfort and user acceptance of luminous indoor environments. Some of the critical factors affecting the level of visual comfort and quality in daylit office spaces include glare, window luminances, and luminance ratios within the field of view. One of the goals of this study was to provide new insight into the impact of luminance distributions on glare. The luminance distribution within the field of view was recorded using CCD camera-based luminance mapping technology. The technology provides a great potential for improved understandings of the relation between measured lighting conditions and user response. With the development of the RADIANCE based evaluation tool “evalglare”, it became possible to analyse glare according to a number of daylight glare prediction models as well as contrast ratios in various daylit situations (workplace, VDU). User assessments at two locations (Copenhagen, Freiburg) with more than 70 subjects under various daylighting conditions were performed in order to assess existing glare models and to provide a reliable database for the development of a new glare prediction model. The comparison of the results of the user assessments with existing models clearly shows the great potential for improving glare prediction models. For the window luminance a squared correlation factor of only 0.12 and for the daylight glare index (DGI) of 0.56 were found. Due to the low predictive power of existing glare prediction models a new index, daylight glare probability (DGP), was developed and is presented in this paper. DGP is a function of the vertical eye illuminance as well as on the glare source luminance, its solid angle and its position index. The DGP showed a very strong correlation (squared correlation factor of 0.94) with the user's response regarding glare perception.}
+}
+
+@inproceedings {nimierdavid2021material,
+booktitle = {Eurographics Symposium on Rendering - DL-only Track},
+editor = {Bousseau, Adrien and McGuire, Morgan},
+title = {{Material and Lighting Reconstruction for Complex Indoor Scenes with Texture-space Differentiable Rendering}},
+author = {Nimier-David, Merlin and Dong, Zhao and Jakob, Wenzel and Kaplanyan, Anton},
+year = {2021},
+publisher = {The Eurographics Association},
+ISSN = {1727-3463},
+ISBN = {978-3-03868-157-1},
+DOI = {10.2312/sr.20211292}
+}

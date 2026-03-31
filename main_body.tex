@@ -1,0 +1,560 @@
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{wrapfig}
+
+% ---------------------------------------------------------------------
+
+\title[Differentiable Glare Mitigation]%
+      {Automated Glare Mitigation using a Differentiable Unified Glare Rating}
+
+% for anonymous conference submission please enter your SUBMISSION ID
+% instead of the author's name (and leave the affiliation blank) !!
+% for final version: please provide your *own* ORCID in the brackets following \orcid; see https://orcid.org/ for more details.
+%\author[D. Fellner \& S. Behnke]
+\author[SUBMISSION ID]{SUBMISSION ID}
+% {\parbox{\textwidth}{\centering D.\,W. Fellner\thanks{Chairman Eurographics Publications Board}$^{1,2}$\orcid{0000-0001-7756-0901}
+%         and S. Behnke$^{2}$\orcid{0000-0001-5923-423X}
+% %        S. Spencer$^2$\thanks{Chairman Siggraph Publications Board}
+%         }
+%         \\
+% % For Computer Graphics Forum: Please use the abbreviation of your first name.
+% {\parbox{\textwidth}{\centering $^1$TU Darmstadt \& Fraunhofer IGD, Germany\\
+%          $^2$Graz University of Technology, Institute of Computer Graphics and Knowledge Visualization, Austria
+% %        $^2$ Another Department to illustrate the use in papers from authors
+% %             with different affiliations
+%        }
+% }
+%}
+% ------------------------------------------------------------------------
+
+% if the Editors-in-Chief have given you the data, you may uncomment
+% the following five lines and insert it here
+%
+% \volume{36}   % the volume in which the issue will be published;
+% \issue{1}     % the issue number of the publication
+% \pStartPage{1}      % set starting page
+
+
+%-------------------------------------------------------------------------
+\begin{document}
+
+% uncomment for using teaser
+\teaser{
+  \includegraphics[width=\linewidth]{figures/teaser.pdf}
+  \centering
+  \caption{Starting from an initial high-glare state (left), our differentiable rendering framework jointly optimizes material parameters ($\alpha, \eta$) and light source distributions via a smooth UGR proxy until a target ergonomic threshold (e.g., $\mathrm{UGR} \le 17$) is reached (right). By leveraging Total Variation regularization, our method surgically mitigates localized glare hotspots while preserving the global illumination and aesthetic intent of the original indoor scene. The resulting optimized parameters are physically manufacturable and ready for integration into professional lighting design workflows.}
+  \label{fig:teaser}
+  \vspace{3em}
+}
+
+\maketitle
+%-------------------------------------------------------------------------
+\begin{abstract}
+Visual discomfort from glare is a critical metric in architectural and automotive lighting design, traditionally quantified by the discrete CIE Unified Glare Rating (UGR). However, the standard UGR formulation relies on strict binary thresholds, rendering it fundamentally incompatible with gradient-based inverse rendering. In this paper, we introduce a continuous, fully differentiable proxy for UGR. To resolve the severe optimization instabilities caused by Monte Carlo variance at low sample counts, we introduce a differentiable optical scattering pass that simulates the Point Spread Function (PSF) of the human eye to heal fractured evaluation masks. We then replace the discrete UGR step function with a tunable sigmoid boundary, enabling gradients to flow smoothly from the psychophysical metric back to the physical scene parameters. We deploy this differentiable framework to systematically reduce glare across three radiometric domains: surface-side microgeometry roughening, boundary-side index of refraction (IOR) optimization, and source-side emitter gobo masking. By transforming a passive perceptual evaluation into an active loss landscape, our framework provides a robust, physics-based pipeline for automating visual comfort in complex global illumination environments.
+%-------------------------------------------------------------------------
+%  ACM CCS 1998
+%  (see https://www.acm.org/publications/computing-classification-system/1998)
+% \begin{classification} % according to https://www.acm.org/publications/computing-classification-system/1998
+% \CCScat{Computer Graphics}{I.3.3}{Picture/Image Generation}{Line and curve generation}
+% \end{classification}
+%-------------------------------------------------------------------------
+%  ACM CCS 2012
+   % (see https://www.acm.org/publications/class-2012)
+%The tool at \url{http://dl.acm.org/ccs.cfm} can be used to generate
+% CCS codes.
+%Example:
+\begin{CCSXML}
+<ccs2012>
+   <concept>
+       <concept_id>10010147.10010371.10010372.10010374</concept_id>
+       <concept_desc>Computing methodologies~Ray tracing</concept_desc>
+       <concept_significance>500</concept_significance>
+       </concept>
+ </ccs2012>
+\end{CCSXML}
+
+\ccsdesc[500]{Computing methodologies~Ray tracing}
+
+
+\printccsdesc
+\end{abstract}
+
+
+%-------------------------------------------------------------------------
+
+\section{Introduction}
+\label{sec:intro}
+Architectural and automotive lighting design is fundamentally constrained by the need for human visual comfort. A primary factor in this design space is the mitigation of glare, defined as: a psychophysical phenomenon that causes annoyance, discomfort, or loss in visual performance. In industry, discomfort glare is standardly quantified by the Unified Glare Rating (UGR), established by the International Commission on Illumination (CIE). The UGR metric evaluates the discomfort caused by light sources relative to the ambient environment, taking into account the source's luminance, its solid angle from the observer's perspective, its position in the field of view, and the average background luminance ($L_b$).
+
+Traditionally, evaluating UGR is a forward-rendering task. Designers iteratively adjust light placements, material properties, or architectural layouts, re-render the scene, and re-calculate the UGR until the metric falls below a targeted discomfort threshold. This trial-and-error process is highly inefficient for complex, multi-bounce light transport scenarios. Differentiable rendering offers a powerful alternative by enabling inverse design: computing the gradients of a loss function with respect to scene parameters to automatically optimize materials and lighting. However, the standard UGR formulation is fundamentally hostile to gradient-based optimization. It relies on strict binary thresholds; specifically, identifying a pixel as a glare source only if its luminance, $L$, exceeds five times the background luminance ($L > 5L_b$). This discontinuity results in zero gradients almost everywhere and infinite gradients at the boundary, rendering automated gradient descent impossible.
+
+In this paper, we bridge the gap between psychophysical lighting metrics and inverse rendering by introducing a continuous, fully differentiable proxy for UGR. By replacing discrete step functions with tunable, continuous approximations, we allow gradients to flow smoothly from the human-vision metric, backwards through the path-traced light transport, and into the scene's physical parameters.
+
+We deploy this differentiable UGR metric to systematically evaluate automated glare mitigation across three distinct radiometric domains: source-side emission masking, boundary-side refraction (anti-reflective coatings), and surface-side microgeometry scattering (anti-glare roughening). Through this framework, we uncover a critical, pathologically non-convex failure state in standard industry mitigation practices. We empirically demonstrate that while spatial roughening successfully diffuses mild glare, it fails catastrophically under extreme, high-dynamic-range point-source illumination due to the $O(r^2)$ solid-angle expansion penalty inherent in the UGR formulation, where $r$ represents the apparent spatial radius of the scattered glare footprint. Conversely, we show that modifying the refractive index and source emission yields stable, natively convex loss landscapes, providing universally effective pathways for glare reduction.
+
+In summary, our core contributions are:
+\begin{itemize}
+    \item A continuous, differentiable formulation of the CIE UGR that enables gradient-based optimization of visual discomfort.
+    \item An automated, physics-based framework for optimizing spatially-varying material properties and source emissions to eliminate glare hotspots.
+    \item An empirical analysis of light transport mitigation strategies, demonstrating the convexity of anti-reflective and emission masking versus the failure states of microfacet roughening under extreme illumination.
+\end{itemize}
+
+\section{Related Work}
+\label{sec:related}
+
+\subsection{Differentiable Rendering}
+Differentiable rendering (DR) encompasses a broad spectrum of computational techniques, initially popularized by differentiable rasterization frameworks \cite{loper2014opendr, liu2019softras}. These rasterization methods have demonstrated remarkable efficiency in tasks such as high-fidelity 3D geometry reconstruction from sparse images \cite{kato2018neural, goel2020differentiable}. However, they inherently approximate or entirely neglect complex global illumination. Quantifying psychophysical metrics like the UGR requires strict radiometric accuracy, as the metric is defined by physical luminance values rather than perceptual pixel intensities \cite{cie1995ugr, ward1994radiance}. Discomfort glare frequently manifests through secondary light transport effects, such as specular highlights bouncing off glossy monitors, architectural glass, or metallic surfaces, where inter-reflections contribute significantly to the total source luminance \cite{carlucci2015review, pierson2018review}. While post-processing techniques in the computer vision community have explored the removal of glare artifacts from 2D images using deep neural networks \cite{wu2021how, dai2022flare7k}, such methods do not address the underlying physical scene parameters. Therefore, physically based differentiable path tracing is mandatory to accurately compute both the highly localized glare luminance and the global background luminance across multi-bounce environments.
+
+However, transitioning to physically based differentiable rendering requires accounting for spatial discontinuities at object boundaries to prevent biased gradients. This challenge is typically addressed through explicit edge sampling \cite{li2018differentiable, zhang2023projective} or advanced path space reparameterization \cite{Loubet2019Reparameterizing, bangaru2020unbiased}. While our work addresses a fundamentally different class of discontinuities, specifically the psychophysical step functions inherent in empirical glare metrics, we do not explicitly employ these geometric boundary techniques as our optimizations focus on radiometric and material parameters rather than scene geometry. Nevertheless, these foundational methods remain highly complementary and could be integrated to enable glare-aware optimization of object placement or architectural layouts where geometric discontinuities are prevalent.
+
+The practical application of DR to high-resolution assets was historically bottlenecked by the prohibitive memory footprint of storing massive automatic differentiation computation graphs. The introduction of general-purpose DR compilers, notably Mitsuba 2 \cite{nimierDavidVicini2019Mitsuba2} and subsequently Dr.Jit within Mitsuba 3 \cite{jakob2022drjit, mitsuba3}, provided flexible frameworks for inverse light transport. More critically, the development of adjoint methods such as Radiative Backpropagation \cite{nimier2020radiative} and Path Replay Backpropagation (PRB) \cite{vicini2021PathReplay} decoupled memory scaling from path depth. PRB enables constant-memory gradient evaluation. This is the direct technical catalyst that allows our framework to optimize high-resolution spatial AR masks and millions of emitter parameters simultaneously without exhausting GPU VRAM.
+
+Recent state-of-the-art research has pushed DR beyond opaque surfaces into the realm of highly complex transport, including participating media and volumetric inversion \cite{nimier2022unbiased}. For instance, recent works have successfully utilized DR for the inverse reconstruction of heterogeneous subsurface scattering and translucent appearance \cite{deng2022reconstructing, weier2024practical}. If differentiable path tracing is capable of inverting the deeply stochastic random walks of subsurface scattering, it provides an exceptionally robust substrate for our application. We apply this mathematical stability to the inversion of boundary refractions for anti-reflective coatings and surface microgeometry for anti-glare roughening.
+
+Furthermore, DR is increasingly applied to source side manipulation, such as the automated design of computational optics where gradient based methods are combined with discrete sampling to optimize complex lenses \cite{teh2025automated}. In the architectural domain, recent frameworks have utilized view independent adjoint light tracing to automatically optimize luminaire positions for specific scene illumination targets \cite{lipp2023view}. However, because discomfort glare is an inherently view dependent phenomenon tightly coupled to the observer's specific retinal projections and the solid angle of the source, view independent heuristics are insufficient for glare mitigation. Our emitter optimization builds upon the principles of source side manipulation while strictly maintaining a camera space evaluation. We demonstrate that light sources can be continuously optimized to selectively steer energy away from targeted observer viewpoints, perfectly marrying physical light transport with a view dependent psychophysical loss objective.
+
+\subsection{Inverse Material Design}
+The inverse design of materials has historically been formulated as an appearance matching problem, where the objective is to recover Spatially Varying Bidirectional Reflectance Distribution Functions (SVBRDFs) from real world captures. Early methods relied on dense photometric measurements, while recent advancements heavily leverage deep learning and differentiable rendering to reconstruct microfacet distributions, normal maps, and diffuse albedo from sparse or single image inputs \cite{aittala2016reflectance, deschaintre2018single, gao2019deep}, scaling up to the joint recovery of spatially varying materials and illumination across complex, multi-bounce indoor environments \cite{nimierdavid2021material}. While these frameworks excel at optimizing physical parameters like microfacet roughness ($\alpha$) to match a target photograph, their loss landscapes are defined purely by photometric error, such as pixel-wise mean squared differences. Our method targets the same fundamental microfacet parameters but discards photometric fidelity in favor of a psychophysical objective: diffusing localized energy to minimize the spatial severity of glare.
+
+Beyond appearance matching, inverse rendering has increasingly been applied to the functional design of physical optics and layered materials \cite{jakob2014comprehensive, guo2018material}. In the emerging field of computational optics, differentiable ray tracing is used to optimize freeform lenses and camera coatings \cite{tseng2021differentiable}. This shift from virtual appearance to physical function provides the direct theoretical precedent for our boundary side mitigation strategies. Optimizing the scalar index of refraction ($\eta$) and the microfacet roughness ($\alpha$) directly corresponds to real world architectural lighting mitigation techniques, such as applying index matching anti reflective thin films or chemically etching glass to create anti glare scattering surfaces. By optimizing these exact physical parameters alongside spatially varying reflectance blending masks, we effectively perform computational material design.
+
+Crucially, while existing computational optics and inverse material frameworks optimize for imaging fidelity, such as maximizing the Modulation Transfer Function or minimizing chromatic aberration, or target specific radiometric distributions like caustics \cite{sun2021lens}, our framework uniquely aligns the material optimization loop with a human centric visual safety metric. By defining the loss landscape via our continuous UGR proxy, we redirect the robust machinery of inverse SVBRDF and layered material optimization toward the goal of ergonomic architectural and automotive lighting design.
+
+\begin{figure}[t!]
+  \centering
+  \begin{subfigure}[b]{0.327\linewidth}
+    \includegraphics[width=\linewidth]{figures/geometry/guth_p.png}
+    \caption{Position Index ($P$)}
+    \label{fig:ugr_guth}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.327\linewidth}
+    \includegraphics[width=\linewidth]{figures/geometry/solid_angle.png}
+    \caption{Solid Angle ($\omega$)}
+    \label{fig:ugr_solid_angle}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.327\linewidth}
+    \includegraphics[width=\linewidth]{figures/geometry/ugr_weight.png}
+    \caption{Weight ($\omega/P^2$)}
+    \label{fig:ugr_total_weight}
+  \end{subfigure}
+  \caption{Spatial components of the UGR camera model.
+  (a) The Guth position index $P$ maps human foveal sensitivity; dark central regions represent a value of $\approx1.0$ (highest sensitivity), while bright peripheral regions indicate lower sensitivity as $P$ increases.
+  (b) The pixel solid angle $\omega$ accounts for geometric perspective distortion, with peak values at the optical center.
+  (c) The combined spatial weighting $\omega/P^2$ highlights the central foveal region, illustrating how the UGR objective aggressively prioritizes glare sources directly within the viewer's line of sight.}
+  \label{fig:ugr_components}
+\end{figure}
+
+\subsection{Psychophysical Glare Metrics}
+Quantifying visual discomfort relies on empirically derived psychophysical metrics that aggregate complex physical light transport into a single scalar value. For artificially lit indoor environments, the UGR is the international standard \cite{cie1995ugr}, while the Daylight Glare Probability (DGP) is widely adopted for daylight driven scenarios \cite{wienold2006evaluation}. Traditionally, these metrics are evaluated post hoc using forward simulation physically based rendering tools, most notably the Radiance system \cite{ward1994radiance}.
+
+Recent research has focused heavily on accelerating these evaluations or approximating them from high dynamic range imagery. Methodologies ranging from simplified screen space heuristics to deep convolutional neural networks have been proposed to predict DGP or UGR rapidly without requiring full global illumination recalculations \cite{pierson2018review}. However, these approaches uniformly treat the psychophysical metric as a read only evaluation or a forward prediction task. Furthermore, recent literature highlights that static calculation methods often fail to align with subjective human perception, particularly when complex ambient lighting conditions are introduced \cite{ekim2026perception}.
+
+To our knowledge, no prior work has successfully integrated a visual discomfort metric directly into a differentiable rendering loss landscape to perform inverse scene design. By introducing a soft, continuous proxy metric, we transform UGR from a static post process evaluation tool into a dynamic, differentiable objective function that natively accounts for global ambient light transport, enabling the automated mitigation strategies for perceptual glare.
+
+\section{Differentiable Glare Formulation}
+\label{sec:formulation}
+\subsection{The Unified Glare Rating}
+The Unified Glare Rating is an empirical metric developed by the CIE to quantify the psychological discomfort caused by lighting installations. Evaluated from a specific observer viewpoint, the standard UGR formula aggregates the localized discomfort produced by all individual glare sources in the visual field against the background luminance.
+
+The metric is formally defined as:
+
+\begin{equation}
+    \mathrm{UGR} = 8 \log_{10} \left( \frac{0.25}{L_b} \sum_{i=1}^{n} \frac{L_i^2 \omega_i}{p_i^2} \right),
+\end{equation}
+
+\begin{figure}[t!]
+  \centering
+  \newcommand{\diagheight}{2.9cm}
+
+  \begin{subfigure}[b]{0.31\linewidth}
+    \centering
+    \includegraphics[height=\diagheight]{figures/analysis/cornell_conductor_no_emitter_render.png}
+    \caption{Render}
+    \label{fig:cornell_render}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.31\linewidth}
+    \centering
+    \includegraphics[height=\diagheight]{figures/analysis/cornell_conductor_no_emitter_luminance.png}
+    \caption{Luminance}
+    \label{fig:cornell_lum}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.31\linewidth}
+    \centering
+    \includegraphics[height=\diagheight]{figures/analysis/cornell_conductor_no_emitter_mask.png}
+    \caption{Glare Mask}
+    \label{fig:cornell_mask}
+  \end{subfigure}
+
+  \caption{Initial glare diagnostic for the Cornell Box scene with a rough conductor.
+  (a) A high-intensity specular highlight is visible on the sphere.
+  (b) The photometric luminance distribution reveals the extreme dynamic range.
+  (c) The binary mask isolates the problematic pixels exceeding the UGR threshold ($5 \times L_b$).}
+  \label{fig:cornell_diagnostic}
+\end{figure}
+
+\noindent where:
+\begin{itemize}
+    \item $L_b$ is the background luminance ($cd/m^2$), which acts as the overall adaptation level of the observer's eye.
+    \item $L_i$ is the luminance of the $i^{\mathrm{th}}$ glare source in the direction of the observer.
+    \item $\omega_i$ is the solid angle (steradians) subtended by the $i^{\mathrm{th}}$ glare source from the observer's position (see Figure \ref{fig:ugr_guth}).
+    \item $p_i$ is the Guth position index \cite{luckiesh1949brightness, cie1995ugr}, a spatial weighting factor that heavily penalizes sources near the center of the field of view while diminishing the impact of peripheral sources (see Figure \ref{fig:ugr_solid_angle}).
+\end{itemize}
+
+In practical lighting design, these calculated UGR values correspond directly to subjective human discomfort. A UGR of 10 or below is generally considered imperceptible, 19 is the universally accepted maximum threshold for standard office environments, and values exceeding 28 are deemed visually intolerable \cite{cie1995ugr}.
+
+In the context of image space evaluation, this formula is calculated on a per pixel basis using a rendered High Dynamic Range image \cite{blaszczak2013method}. The summation iterates over contiguous clusters of pixels that are classified as glare sources. Crucially, the standard methodology dictates that a pixel belongs to a glare source if and only if its luminance strictly exceeds a predefined adaptation threshold. In lighting design software, this boundary is typically defined by a binary condition: $L_i > 5 L_b$ \cite{wienold2006evaluation}. Throughout our method we choose to use a hard limit of 5 times the background luminance, but any limit can be chosen, Figure \ref{fig:cornell_diagnostic} visualizes how a render compares against the luminosity of the view and the glare mask.
+
+While this binary thresholding can sometimes yield converging gradients in highly stochastic setups, it introduces severe instabilities into the inverse rendering process. The discrete classification creates a harsh step function in the loss landscape. If an optimization step marginally pushes a pixel's luminance from $4.99 L_b$ to $5.01 L_b$, that pixel is instantaneously classified as active glare. Instead of receiving a smooth, proportional penalty, the optimizer is suddenly hit with the full strength of the UGR loss for that spatial region. These discontinuous jumps often cause the optimizer to aggressively overcorrect, leading to oscillation and visually unnatural material artifacts. We empirically explore the severe repercussions of optimizing directly against this binary mask in Section \ref{sec:results}. To traverse this landscape smoothly and achieve physically plausible solutions, we require a finer, continuous approach that anticipates and penalizes glare before it triggers a strict binary violation, defined accordingly in Section \ref{sec:soft_ugr}.
+
+\subsection{Optical Scattering}
+\label{sec:physical_scattering}
+\begin{figure}[t]
+    \centering
+    
+    % --- ROW 1: 0 Passes ---
+    \begin{subfigure}[b]{0.48\linewidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/scattering_sweep/01_luminance_p00.png}
+        \caption{Luminance ($p=0$)}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\linewidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/scattering_sweep/02_mask_p00.png}
+        \caption{Step Mask ($p=0$)}
+    \end{subfigure}
+    
+    \vspace{0.15cm} % Small vertical gap between rows
+    
+    % --- ROW 2: 1 Pass ---
+    \begin{subfigure}[b]{0.48\linewidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/scattering_sweep/01_luminance_p01.png}
+        \caption{Luminance ($p=1$)}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\linewidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/scattering_sweep/02_mask_p01.png}
+        \caption{Step Mask ($p=1$)}
+    \end{subfigure}
+    
+    \vspace{0.15cm}
+    
+    % --- ROW 3: 2 Passes ---
+    \begin{subfigure}[b]{0.48\linewidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/scattering_sweep/01_luminance_p02.png}
+        \caption{Luminance ($p=2$)}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\linewidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/scattering_sweep/02_mask_p02.png}
+        \caption{Step Mask ($p=2$)}
+    \end{subfigure}
+    
+    \caption{Optical scattering iterations ($p$) resolving Monte Carlo noise. Applying our scattering function to the raw luminance map dilates localized intensity spikes (left column). This process heals the fractured artifacts in the binary evaluation, yielding a cohesive, physically plausible glare boundary (right column) that is essential for stable, continuous gradient propagation.}
+    \label{fig:scattering_solution}
+\end{figure}
+\begin{wrapfigure}{R}{0.45\linewidth} 
+    \centering
+    \vspace{-0.4cm} % Pulls the image up slightly to align cleanly with the paragraph
+    \includegraphics[width=\linewidth]{figures/scattering_sweep/00_render.png}
+    \caption{}
+    \label{fig:firefly_problem}
+    \vspace{-0.3cm} % Prevents excessive whitespace below the caption
+\end{wrapfigure}
+Standard Monte Carlo path tracing computes exact radiometric quantities arriving at the virtual camera sensor. However, discomfort glare is fundamentally a human perceptual phenomenon, not a purely radiometric one. To accurately optimize for visual comfort, our pipeline must account for the optical imperfections of the human visual system. This biological modeling is particularly critical for mitigating the severe optimization instabilities caused by the high Monte Carlo variance demonstrated in Figure \ref{fig:firefly_problem}. Such variance is an inherent byproduct of rendering at low sample counts. While it is theoretically possible to suppress this noise by brute-forcing high sample counts, gradient-based optimization requires computing hundreds of iterative forward and backward passes. Operating at low sample counts (e.g., 16 spp) is therefore highly desirable to maintain practical computation times. Consequently, it is essential that our glare evaluation pipeline can operate robustly on stochastic, noisy inputs without fracturing the gradients.
+
+The human eye is not a perfect optical instrument. As light passes through the ocular media, specifically the cornea, the crystalline lens, and the vitreous humor, a significant portion of the incoming light undergoes intraocular scattering \cite{spencer1995}. This biological scattering acts as a spatial low-pass filter, distributing the energy of intense localized light sources across a wider area of the retina. This phenomenon, often referred to as ``veiling luminance'' or ``bloom'', is characterized by the Point Spread Function (PSF) of the human eye. 
+
+In the context of differentiable rendering, modeling this intraocular scattering provides a dual benefit. Physically, convoluting the raw Monte Carlo radiance estimate with an approximation of the eye's PSF accurately bridges the gap between digital irradiance and perceived retinal luminance \cite{kakimoto2004}.
+
+Mathematically, this physically-grounded scattering is precisely what stabilizes the inverse rendering process. By iteratively applying our scattering function (simulating the PSF), we mimic the eye's natural tendency to dilate and merge high-intensity photons. As shown in Figure \ref{fig:firefly_problem}, this biological phenomenon naturally resolves the high-frequency ``fireflies'' inherent to low-sample-count Monte Carlo estimates. It transforms isolated, stochastic noise spikes into a continuous, physically plausible veiling glare, providing the cohesive boundaries strictly required for stable gradient propagation.
+\begin{figure}[t]
+    \centering
+    \begin{subfigure}[b]{0.48\linewidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/sigmoid_map/00_render.png}
+        \caption{RGB Render}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\linewidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/sigmoid_map/01_luminance.png}
+        \caption{Perceptual Luminance}
+    \end{subfigure}
+    
+    \vspace{0.2cm} % Adds a little vertical breathing room between rows
+    \begin{subfigure}[b]{0.48\linewidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/sigmoid_map/02_step_mask.png}
+        \caption{Binary Mask ($k=\infty$)}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\linewidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/sigmoid_map/03_sigmoid_k15.0.png}
+        \caption{Softened ($k=15$)}
+    \end{subfigure}
+    
+    \vspace{0.2cm}
+    \begin{subfigure}[b]{0.48\linewidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/sigmoid_map/03_sigmoid_k10.0.png}
+        \caption{Softened ($k=10$)}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\linewidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/sigmoid_map/03_sigmoid_k05.0.png}
+        \caption{Softened ($k=5$)}
+    \end{subfigure}
+    
+    \caption{Differentiable boundary formulation via Sigmoid softening. (a, b) The baseline render and its perceptual luminance. (c) Even after resolving Monte Carlo variance, a standard binary threshold produces a Heaviside step function, preventing gradient propagation outside the immediate glare source. (d-f) By relaxing the sharpness parameter ($k$), we expand the functional penumbra into a continuous gradient. This ensures that scene parameters just outside the threshold receive meaningful optimization signals, smoothly guiding them toward compliance.}
+    \label{fig:sigmoid_grid}
+\end{figure}
+
+\subsection{Soft UGR Proxy}
+\label{sec:soft_ugr}
+To enable gradient based optimization, we must replace the discrete $L > 5L_b$ classification with a continuous, differentiable proxy. We achieve this by formulating a soft masking function that assigns a fractional glare weight, $w_{glare} \in [0, 1]$, to every pixel in the image based on its relative luminance.
+
+First, to establish a stable adaptation threshold without allowing the optimizer to trivially scale the global exposure to artificially minimize the loss, we compute the global mean luminance of the scene, $\bar{L}$, and detach it from the computational graph. The glare threshold is then defined as $L_{thresh} = 5\bar{L}$.
+
+We define the relative luminance difference for a given pixel $i$ as:
+\begin{equation}
+    \Delta_i = \frac{L_i - L_{thresh}}{L_{thresh}}.
+\end{equation}
+
+\noindent To map this unbounded difference to a smooth probabilistic mask, we apply a steep logistic sigmoid function:
+\begin{equation}
+    w_{glare, i} = \frac{1}{1 + \exp(-k \Delta_i)},
+\end{equation}
+\noindent where $k$ is a tunable sharpness hyperparameter that controls the steepness of the transition. In our implementation, we empirically set $k = 10.0$ to provide a smooth gradient flow while maintaining a tight boundary around distinct light sources. A pixel significantly brighter than the threshold approaches a weight of 1.0, while a pixel below the threshold approaches 0.0. A pixel exactly at the threshold yields a weight of 0.5.
+
+Using this continuous mask, we can smoothly separate the scene into glare and background components. The effective glare luminance for pixel $i$ becomes:
+\begin{equation}
+    L_{s, i} = L_i \cdot w_{glare, i}.
+\end{equation}
+
+\noindent Crucially, the background luminance $L_b$ must also be calculated continuously to prevent energy loss and gradient discontinuities. We compute the global background adaptation level by weighting all pixels by their complementary background probability, $w_{bg, i} = 1 - w_{glare, i}$:
+\begin{equation}
+    L_b = \frac{\sum_{i=1}^{n} (L_i \cdot w_{bg, i})}{\sum_{i=1}^{n} w_{bg, i} + \epsilon},
+\end{equation}
+\noindent where $\epsilon$ is a small numerical constant preventing division by zero.w
+
+By substituting these continuous formulations of $L_{s, i}$ and $L_b$ back into the original UGR equation, we obtain a fully soft UGR proxy. This formulation perfectly mirrors the standard metric at its extremes but provides a natively convex, differentiable loss landscape bridging the boundaries, allowing gradients to flow unimpeded from the human vision metric back to the physical scene parameters.
+
+%\begin{figure*}[t!]
+%    \centering
+%    % Column 1: The Reference Render
+%    \begin{subfigure}[b]{0.32\textwidth}
+%        \centering
+%        \includegraphics[width=\textwidth]{figures/scattering_sweep/00_render.png}
+%        \caption{RGB Render (16 spp)}
+%    \end{subfigure}
+%    \hfill
+%    % Column 2: The Luminance Wipe
+%    \begin{subfigure}[b]{0.32\textwidth}
+%        \centering
+%        \includegraphics[width=\textwidth]{figures/scattering_sweep/stitched_luminance_fourths.png}
+%        \caption{Luminance ($p=0 \rightarrow 1 \rightarrow 2 \rightarrow 3$)}
+%    \end{subfigure}
+%    \hfill
+%    % Column 3: The Mask Wipe
+%    \begin{subfigure}[b]{0.32\textwidth}
+%        \centering
+%        \includegraphics[width=\textwidth]{figures/scattering_sweep/stitched_mask_fourths.png}
+%        \caption{Step Mask ($p=0 \rightarrow 1 \rightarrow 2 \rightarrow 3$)}
+%    \end{subfigure}
+%
+%    \caption{Optical scattering iterations ($p$) resolving Monte Carlo noise. At a highly constrained sample count (16 spp), the raw luminance map contains high-frequency fireflies, causing the standard step-function mask (c, leftmost slice) to fracture. Applying our scattering function dilates these localized intensity spikes, stopping unwanted artifacts. By $p=3$ (rightmost slices), the pipeline yields a cohesive, physically plausible glare boundary essential for continuous gradient propagation.}
+%    \label{fig:scattering_ablation}
+%\end{figure*}
+
+%\begin{figure*}[t]
+%    \centering
+%    % Column 1: The Reference Render
+%    \begin{subfigure}[b]{0.32\textwidth}
+%        \centering
+%        \includegraphics[width=\textwidth]{figures/sigmoid_map/final_00_render.png}
+%        \caption{RGB Render}
+%    \end{subfigure}
+%    \hfill
+%    % Column 2: The Luminance Map
+%    \begin{subfigure}[b]{0.32\textwidth}
+%        \centering
+%        \includegraphics[width=\textwidth]{figures/sigmoid_map/final_01_luminance.png}
+%        \caption{Perceptual Luminance}
+%    \end{subfigure}
+%    \hfill
+%    % Column 3: The Sigmoid Sweep
+%    \begin{subfigure}[b]{0.32\textwidth}
+%        \centering
+%        \includegraphics[width=\textwidth]{figures/sigmoid_map/final_stitched_sweep.png}
+%        \caption{Mask Softening ($k = \infty \rightarrow 15 \rightarrow 10 \rightarrow 5 \rightarrow 2.5 \rightarrow 1$)}
+%    \end{subfigure}
+%    
+%    \caption{Differentiable boundary formulation via Sigmoid softening. Even after resolving Monte Carlo variance, a standard binary threshold ($k=\infty$, leftmost slice of c) produces a Heaviside step function, preventing gradient propagation outside the immediate glare source. By relaxing the sharpness parameter ($k$), we expand the functional penumbra into a continuous gradient. This ensures that scene parameters just outside the threshold receive meaningful optimization signals, smoothly guiding them toward compliance.}
+%    \label{fig:sigmoid_sweep}
+%\end{figure*}
+
+
+%\subsection{Differentiable Visibility and Thresholding}
+%The continuous proxy defined in the previous section operates entirely in image space. However, the physical parameters we seek to optimize, specifically the boundary index of refraction ($\eta$) and the microfacet roughness ($\alpha$), exist in three dimensional scene space. Bridging this dimensional gap requires propagating the image space gradients backward through the global illumination simulation.
+%
+%In a standard forward optimization step, the differentiable renderer evaluates the Monte Carlo integration of the rendering equation to produce the high dynamic range luminance map. Our soft UGR proxy then evaluates this map to compute the scalar visual discomfort penalty. Because our formulation is mathematically continuous, differentiating this scalar loss with respect to the pixel luminance yields a dense, non zero gradient image at the sensor level. If we had retained the standard binary threshold, this gradient image would be entirely zero, halting the optimization immediately. Instead, our continuous mask ensures that every pixel contributes a proportional gradient based on its continuous classification as either a glare source or an ambient background contributor.
+%
+%This gradient image acts as the adjoint emission source for the backward pass. We leverage Path Replay Backpropagation to compute the scene parameter derivatives with a constant memory footprint. During the backward pass, adjoint radiance is traced from the camera sensor back into the 3D environment, perfectly mirroring the forward light transport.
+%
+%As these adjoint paths intersect our targeted physical boundaries, the automatic differentiation engine evaluates the local derivatives of the Bidirectional Scattering Distribution Function (BSDF) with respect to our optimizable parameters. For example, if a specific region of a glossy monitor or architectural window is reflecting a harsh glare hotspot directly into the observer's eye, the adjoint paths will accumulate a high UGR penalty precisely at those spatial coordinates. The gradient descent optimizer will then adjust the local $\eta$ to alter the Fresnel transmission or increase the local $\alpha$ to scatter the energy in subsequent iterations.
+%
+%Ultimately, our soft thresholding guarantees that visibility and perceptual classification remain fully differentiable. This transforms the psychophysical UGR metric from a passive evaluation tool into an active, gradient directing loss landscape that physically sculpts the light transport of the scene.
+
+\subsection{Theoretical Analysis of Glare Mask Expansion}
+
+\begin{figure}[t]
+    \centering
+    % Top: The Empirical Graph
+    \begin{subfigure}[b]{\linewidth}
+        \centering
+        % \linewidth ensures the subfigure spans the exact width of the column, perfectly centering the image inside it.
+        \includegraphics[width=0.95\linewidth]{figures/alpha_sweep/empirical_alpha_trap.pdf}
+    \end{subfigure}
+    
+    \vspace{0.4cm}
+    
+    % Bottom: The Render Progression
+    \begin{subfigure}[b]{0.1\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/alpha_sweep/sweep_render_a0.01.png}
+        \caption{$\alpha=0.01$}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.1\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/alpha_sweep/sweep_render_a0.15.png}
+        \caption{$\alpha=0.15$}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.1\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/alpha_sweep/sweep_render_a0.30.png}
+        \caption{$\alpha=0.30$}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.1\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/alpha_sweep/sweep_render_a0.40.png}
+        \caption{$\alpha=0.40$}
+    \end{subfigure}
+
+    \caption{Empirical evaluation of the objective landscape during roughness ($\alpha$) optimization. As the material transitions from a near-perfect mirror ($\alpha=0.01$) to a highly diffuse surface ($\alpha=0.65$), the specular lobe broadens. While this geometrically expands the solid angle $\omega$ of the active glare mask (orange curve), the diffusion of energy simultaneously raises the background adaptation luminance $L_b$ and reduces the peak intensity. Consequently, the absolute UGR penalty (blue curve) decays smoothly, confirming that the optimization landscape is free of local minima despite the expanding spatial footprint.}
+    \label{fig:alpha_sweep}
+\end{figure}
+
+When optimizing surface roughness $\alpha$ to minimize the UGR, one might initially expect the objective landscape to be pathological. As a material transitions from a smooth mirror to a rough surface, the specular lobe broadens, distributing luminous flux over a wider spatial area. Geometrically, this expands the solid angle ($\omega$) of the pixels classified as active glare. Because the UGR penalty scales linearly with $\omega$, an expanding mask could theoretically invert the gradient, penalizing the optimizer and trapping it in a local minimum.
+
+However, in practice, this geometric expansion does not break the optimization landscape. While increasing $\alpha$ expands the active glare area, the diffusion of specular energy simultaneously raises the overall background adaptation luminance ($L_b$) of the environment. 
+
+Because the UGR formulation is inversely proportional to $L_b$, this ambient brightening naturally counteracts the penalty of the expanding solid angle. Furthermore, as energy is conserved across the broader microfacet distribution, the squared peak luminance ($L^2$) of the glare source decays rapidly. Together, the rising background radiance and falling peak intensity safely overpower the expanding spatial footprint. Consequently, the objective landscape remains smooth and continuous, correctly guiding the roughness parameters toward a visually comfortable, diffuse state without falling into mathematical traps.
+
+%\section{Mitigation Strategies}
+%\label{sec:mitigation}
+%With a fully continuous loss landscape established, we can systematically apply gradient descent to the physical scene parameters responsible for visual discomfort. We categorize our automated mitigation strategies into three distinct radiometric domains: source side emission, boundary side refraction, and surface side scattering. For all strategies, the optimization seeks to minimize the soft UGR proxy while preserving the overall ambient illumination of the environment.
+%
+%\subsection{Source Side: Emitter Radiance Masking}
+%The most direct intervention occurs at the light source itself. We parameterize the spatially varying emission profile of the primary luminaires as high resolution textures. By allowing the optimizer to adjust these texels, the framework selectively dims the specific directional solid angles that contribute to the glare penalty, whether through direct line of sight or complex specular bounces. This effectively generates an automated, view dependent computational gobo that maximizes visual comfort without requiring physical alterations to the room's geometry or materials.
+%
+%\subsection{Boundary Side: Anti Reflective (AR) Optimization}
+%When modifying the light source is physically impossible, such as with daylighting or fixed architectural lighting, we target the physical boundary of the glaring object to prevent the light from bouncing toward the observer.
+%
+%\subsubsection{Scalar Index of Refraction}
+%For dielectric surfaces like glass or glossy plastics, the severity of the specular highlight is governed by the Fresnel equations. We expose the relative index of refraction ($\eta$) of the boundary material directly to the optimizer. Gradient descent naturally guides $\eta$ toward the index of the surrounding medium, minimizing boundary reflection and effectively simulating the application of an ideal index matching thin film.
+%
+%\subsubsection{Spatial Reflectance Blending}
+%For complex composite surfaces where a uniform scalar adjustment is insufficient, we optimize a high resolution spatial blending mask. This mask interpolates between a highly specular base material and an idealized AR coated material. To prevent the optimizer from exploiting Monte Carlo noise during the gradient steps, we apply a Total Variation regularization penalty to the spatial mask, enforcing smooth, physically manufacturable coating distributions.
+%
+%\subsection{Surface Side: Anti Glare (AG) Scattering}
+%The most common industry approach to glare mitigation is the application of rough scattering surfaces, such as chemically frosted glass or matte monitor finishes. We simulate this by exposing the microfacet roughness parameter ($\alpha$) to the optimizer. The objective is to diffuse the localized glare energy across a wider spatial footprint, reducing the peak luminance ($L_s$) of the highlight.
+%
+%Crucially, we mathematically constrain the optimization such that $\alpha \in [\alpha_{init}, 1.0]$. This bounds the surface to only become rougher than its initial state, preventing a known failure mode where the optimizer attempts to exploit the view dependent metric by turning the surface into a perfect mirror ($\alpha = 0.0$) simply to reflect the glare source entirely out of the observer's field of view.
+
+\section{Mitigation Strategies}
+\label{sec:mitigation}
+With a fully continuous loss landscape established, we can systematically apply gradient descent to the physical scene parameters responsible for visual discomfort. We categorize our automated mitigation strategies into three distinct radiometric domains:
+
+\begin{description}
+    \item[Source Side: Emitter Radiance Masking]
+    The most direct intervention occurs at the light source. We parameterize the spatially varying emission profile of the luminaires as high-resolution textures. The optimizer selectively dims specific directional solid angles, effectively generating an automated, view-dependent \textit{computational gobo} that maximizes comfort without altering scene geometry.
+
+    \item[Boundary Side: Anti-Reflective (AR) Optimization]
+    When light sources are fixed (e.g., daylighting), we target the physical boundary of the glaring object. 
+    \begin{itemize}
+        \item \textit{Scalar Refraction:} We expose the relative index of refraction ($\eta$) to the optimizer, guiding it toward index-matching to minimize Fresnel reflections.
+        \item \textit{Spatial Blending:} For composite surfaces, we optimize a high-resolution mask interpolating between specular and AR-coated materials, using a Total Variation (TV) penalty to ensure physically manufacturable, smooth distributions.
+    \end{itemize}
+
+    \item[Surface Side: Anti-Glare (AG) Scattering]
+    We simulate industry standard scattering (e.g., frosted glass) by exposing the microfacet roughness parameter ($\alpha$). 
+%    To prevent a known failure mode where the optimizer exploits the metric by turning surfaces into perfect mirrors to reflect glare away, we mathematically constrain the optimization such that $\alpha \in [\alpha_{init}, 1.0]$.
+\end{description}
+
+\section{Method}
+\label{sec:method}
+
+We implemented our automated glare mitigation framework in Mitsuba 3 \cite{mitsuba3}, leveraging the Dr.Jit compiler \cite{jakob2022drjit} to evaluate our continuous UGR proxy natively on the GPU. Global illumination gradients were computed using Path Replay Backpropagation (PRB) \cite{vicini2021PathReplay}, rendering both forward and backward passes at 128 samples per pixel.
+
+The gradient descent process was driven by the Adam optimizer with a base learning rate of 0.1. Because inverse rendering via Monte Carlo integration is inherently noisy, optimizing high-resolution spatial textures is prone to severe overfitting. To prevent the optimizer from embedding high-frequency noise patterns into the materials, our total loss function incorporates Total Variation (TV) regularization for spatially varying parameters (emitter masks and AR blending distributions):
+
+\begin{equation}
+    \mathcal{L}_{total} = \mathrm{UGR}_{soft}(\mathbf{\theta}) + \lambda_{TV} \mathcal{R}_{TV}(\mathbf{\theta}_{spatial}),
+\end{equation}
+
+\noindent where $\mathbf{\theta}$ represents the optimizable scene parameters, $\mathcal{R}_{TV}$ is the Total Variation penalty, and $\lambda_{TV}$ dictates the regularization strength. This enforces smooth, physically manufacturable parameter gradients.
+
+For the Anti-Glare (AG) scattering optimization, we applied a strict boundary constraint to the scalar microfacet roughness, limiting the domain to $\alpha \in [\alpha_{init}, 1.0]$. As established in Section \ref{sec:mitigation}, this mathematical boundary prevents the pathological failure mode where the optimizer converges the surface into a perfect mirror to trivially reflect the glare source out of the camera frustum.
+
+Finally, the gradient descent loop implements an early stopping criterion. The optimization halts immediately once the true calculated UGR of the scene falls below a user-defined ergonomic threshold (e.g., UGR $\le$ 19 for standard office spaces). This prevents the optimizer from needlessly darkening the environment or over-altering materials once visual comfort has been achieved.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/flow-chart.pdf}
+  \caption{Our framework interfaces with the Mitsuba 3 renderer to compute forward-pass luminance and glare metrics. Gradients are backpropagated through a soft UGR proxy to update scene parameters ($\alpha$, $\eta$, and emitter masks) using the Adam optimizer, subject to TV regularization and physical boundary constraints. The optimisation exits once the target UGR has been achieved or up to a maximum iteration count.}
+  \label{fig:pipeline_flow}
+\end{figure}
+
+\section{Results and Discussion}
+\label{sec:results}
+\subsection{Convexity and Convergence Analysis}
+\subsection{Real-World Scenarios}
+
+\section{Limitations and Future Work}
+\label{sec:limitations}
+
+\section{Conclusion}
+\label{sec:conclusion}
+In this paper, we introduced a novel framework that bridges the gap between psychophysical lighting metrics and inverse rendering. By replacing the discrete binary thresholds of the standard Unified Glare Rating with a continuous, differentiable proxy, we enabled the direct optimization of physical scene parameters to mitigate visual discomfort. Our methodology transforms UGR from a passive post process evaluation tool into an active loss landscape capable of guiding gradient descent.
+
+Through our automated mitigation strategies, we systematically evaluated discomfort reduction across source side emission, boundary side refraction, and surface side scattering. Our analysis demonstrates that while spatial roughening is a ubiquitous industry standard for anti glare applications, it is fundamentally bottlenecked by the solid angle expansion penalty under extreme high dynamic range illumination. In contrast, optimizing the scalar index of refraction for anti reflective coatings and spatially masking the emitter radiance yield natively convex optimization landscapes, providing robust and universally effective pathways for glare reduction.
+
+Ultimately, this framework provides lighting designers, architectural engineers, and automotive manufacturers with a physics based automated pipeline for systematically identifying and eliminating human visual discomfort in complex rendering environments.
+
+
+%-------------------------------------------------------------------------
+% bibtex
+\bibliographystyle{eg-alpha-doi}
+\bibliography{egsrbib}
+
+% biblatex with biber
+%\printbibliography
+
+%-------------------------------------------------------------------------
+
+\end{document}

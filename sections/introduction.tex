@@ -1,0 +1,16 @@
+\section{Introduction}
+
+Visual comfort is a fundamental requirement in architectural and lighting design. While modern physically based rendering accurately predicts the distribution of radiometric energy within a scene, optimizing a space to minimize psychological discomfort, specifically glare, remains a notoriously difficult inverse problem. Glare is fundamentally a psychophysical phenomenon, heavily dependent on the human visual system's localized response to extreme contrast ratios and the spatial position of light sources within the field of view.
+
+In traditional lighting design workflows, mitigating glare is largely a manual, trial-and-error process. An architect might simulate a room, evaluate a discomfort metric such as the Unified Glare Rating (UGR), and subsequently manually adjust light intensities or swap materials. This approach completely breaks down when dealing with complex, multi-bounce light transport. The most severe, unexpected glare often arises not from direct line-of-sight to an emitter, but from high-frequency specular reflections and indirect caustics (e.g., sunlight reflecting off a varnished desk into the occupant's eyes).
+
+Differentiable rendering offers a compelling solution to automated scene optimization. However, the graphics community has primarily utilized differentiable ray tracing for image-based reconstruction, matching scene parameters to photographic references. Leveraging differentiable light transport to optimize global, non-image psychophysical metrics remains largely unexplored. Furthermore, traditional detached sampling struggles with the high-variance gradients produced by the specular paths that are most responsible for severe glare.
+
+In this paper, we bridge the gap between lighting design metrics and modern differentiable rendering. We introduce a fully differentiable formulation of the UGR metric, utilizing smooth approximations for visibility and thresholding to ensure robust gradient flow. By coupling this objective with Path Replay Backpropagation (PRB), we bypass the limitations of traditional optimization. This allows us to not only perform instant, scene-space "glare attribution" to diagnose offending geometry, but to automatically optimize high-resolution, spatially-varying materials---such as custom window fritting and targeted surface roughness maps---to completely eliminate glare while preserving the artist's original aesthetic intent.
+
+Specifically, our contributions are:
+\begin{itemize}
+    \item A differentiable formulation of the Unified Glare Rating (UGR) designed for stable gradient-based optimization.
+    \item An interactive glare attribution tool that maps psychophysical discomfort directly to 3D scene parameters via analytical screen-space and object-space gradients.
+    \item A PRB-based inverse rendering pipeline capable of optimizing high-dimensional spatial textures to mitigate complex, multi-bounce specular glare.
+\end{itemize}
