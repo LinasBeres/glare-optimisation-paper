@@ -1,0 +1,209 @@
+{
+    "experiment_setup": {
+        "experiment_name": "flashbang_conductor_64",
+        "scene_file": "scenes/conductor_flashbang.xml",
+        "target_keys": [
+            "roughmirror.alpha.value"
+        ],
+        "target_ugr": 17,
+        "learning_rate": 0.1,
+        "iterations": 300,
+        "tv_weight": 0.0,
+        "sparsity_weight": 0.0,
+        "spp": 32,
+        "presentation_spp": 1024,
+        "scalar": 0,
+        "sharpness": 10,
+        "passes": 4,
+        "loss_type": "soft",
+        "bounces": 3,
+        "color_preserve": true,
+        "optimize_bg": false,
+        "clamp_mode": "increase_only",
+        "loss_strategy": "homotopy_soft_ugr",
+        "joint_targets": [
+            {
+                "key": "roughmirror.alpha.data",
+                "domain": "alpha"
+            }
+        ]
+    },
+    "initial_state": {
+        "true_ugr": 32.975791931152344,
+        "background_luminance": 9126.912109375,
+        "pixels_triggering_ugr": 1382,
+        "roughmirror.alpha.data_mitigation_pct": 0.0
+    },
+    "final_state": {
+        "true_ugr": 16.440845489501953,
+        "background_luminance": 8026.01171875,
+        "pixels_triggering_ugr": 2055,
+        "roughmirror.alpha.data_mitigation_pct": 4.445946216583252,
+        "total_optimization_time_seconds": 163.75338339805603
+    },
+    "optimization_delta": {
+        "ugr_reduction": 16.53494644165039
+    },
+    "iteration_history": [
+        {
+            "true_ugr": 33.67559814453125,
+            "background_luminance": 7695.458984375,
+            "pixels_triggering_ugr": 1407,
+            "roughmirror.alpha.data_mitigation_pct": 0.0,
+            "iteration": 0,
+            "time_elapsed_seconds": 0.902076244354248
+        },
+        {
+            "true_ugr": 30.460567474365234,
+            "background_luminance": 7530.19140625,
+            "pixels_triggering_ugr": 3089,
+            "roughmirror.alpha.data_mitigation_pct": 0.431794673204422,
+            "iteration": 1,
+            "time_elapsed_seconds": 6.410632610321045
+        },
+        {
+            "true_ugr": 26.039663314819336,
+            "background_luminance": 7142.94921875,
+            "pixels_triggering_ugr": 3658,
+            "roughmirror.alpha.data_mitigation_pct": 0.7682493422180414,
+            "iteration": 2,
+            "time_elapsed_seconds": 11.819515943527222
+        },
+        {
+            "true_ugr": 22.975223541259766,
+            "background_luminance": 6935.015625,
+            "pixels_triggering_ugr": 3992,
+            "roughmirror.alpha.data_mitigation_pct": 1.1619524098932743,
+            "iteration": 3,
+            "time_elapsed_seconds": 17.22490954399109
+        },
+        {
+            "true_ugr": 21.233394622802734,
+            "background_luminance": 6832.1923828125,
+            "pixels_triggering_ugr": 4204,
+            "roughmirror.alpha.data_mitigation_pct": 1.5925336629152298,
+            "iteration": 4,
+            "time_elapsed_seconds": 22.627082586288452
+        },
+        {
+            "true_ugr": 20.542823791503906,
+            "background_luminance": 6788.8212890625,
+            "pixels_triggering_ugr": 4297,
+            "roughmirror.alpha.data_mitigation_pct": 1.8705438822507858,
+            "iteration": 5,
+            "time_elapsed_seconds": 27.95150136947632
+        },
+        {
+            "true_ugr": 19.9826602935791,
+            "background_luminance": 6747.328125,
+            "pixels_triggering_ugr": 4361,
+            "roughmirror.alpha.data_mitigation_pct": 2.1368877962231636,
+            "iteration": 6,
+            "time_elapsed_seconds": 33.28435277938843
+        },
+        {
+            "true_ugr": 19.527889251708984,
+            "background_luminance": 6722.8447265625,
+            "pixels_triggering_ugr": 4417,
+            "roughmirror.alpha.data_mitigation_pct": 2.4043256416916847,
+            "iteration": 7,
+            "time_elapsed_seconds": 38.6207549571991
+        },
+        {
+            "true_ugr": 19.087631225585938,
+            "background_luminance": 6704.3310546875,
+            "pixels_triggering_ugr": 4267,
+            "roughmirror.alpha.data_mitigation_pct": 2.681746333837509,
+            "iteration": 8,
+            "time_elapsed_seconds": 43.986554861068726
+        },
+        {
+            "true_ugr": 18.67638397216797,
+            "background_luminance": 6688.31005859375,
+            "pixels_triggering_ugr": 3796,
+            "roughmirror.alpha.data_mitigation_pct": 2.9533324763178825,
+            "iteration": 9,
+            "time_elapsed_seconds": 49.32623887062073
+        },
+        {
+            "true_ugr": 18.35605239868164,
+            "background_luminance": 6670.494140625,
+            "pixels_triggering_ugr": 3339,
+            "roughmirror.alpha.data_mitigation_pct": 3.228311613202095,
+            "iteration": 10,
+            "time_elapsed_seconds": 54.729761362075806
+        },
+        {
+            "true_ugr": 18.038188934326172,
+            "background_luminance": 6656.8583984375,
+            "pixels_triggering_ugr": 2987,
+            "roughmirror.alpha.data_mitigation_pct": 3.4943077713251114,
+            "iteration": 11,
+            "time_elapsed_seconds": 60.141483783721924
+        },
+        {
+            "true_ugr": 17.80453109741211,
+            "background_luminance": 6642.62109375,
+            "pixels_triggering_ugr": 2780,
+            "roughmirror.alpha.data_mitigation_pct": 3.753940761089325,
+            "iteration": 12,
+            "time_elapsed_seconds": 65.55654549598694
+        },
+        {
+            "true_ugr": 17.68055534362793,
+            "background_luminance": 6634.8603515625,
+            "pixels_triggering_ugr": 2706,
+            "roughmirror.alpha.data_mitigation_pct": 3.876075893640518,
+            "iteration": 13,
+            "time_elapsed_seconds": 70.96849822998047
+        },
+        {
+            "true_ugr": 17.639116287231445,
+            "background_luminance": 6636.24609375,
+            "pixels_triggering_ugr": 2645,
+            "roughmirror.alpha.data_mitigation_pct": 3.988560289144516,
+            "iteration": 14,
+            "time_elapsed_seconds": 76.37615156173706
+        },
+        {
+            "true_ugr": 17.488065719604492,
+            "background_luminance": 6628.8681640625,
+            "pixels_triggering_ugr": 2588,
+            "roughmirror.alpha.data_mitigation_pct": 4.093378409743309,
+            "iteration": 15,
+            "time_elapsed_seconds": 81.83016991615295
+        },
+        {
+            "true_ugr": 17.43964195251465,
+            "background_luminance": 6625.31640625,
+            "pixels_triggering_ugr": 2536,
+            "roughmirror.alpha.data_mitigation_pct": 4.191087931394577,
+            "iteration": 16,
+            "time_elapsed_seconds": 87.23303484916687
+        },
+        {
+            "true_ugr": 17.375473022460938,
+            "background_luminance": 6620.734375,
+            "pixels_triggering_ugr": 2500,
+            "roughmirror.alpha.data_mitigation_pct": 4.281500354409218,
+            "iteration": 17,
+            "time_elapsed_seconds": 92.66466569900513
+        },
+        {
+            "true_ugr": 17.308761596679688,
+            "background_luminance": 6618.8046875,
+            "pixels_triggering_ugr": 2450,
+            "roughmirror.alpha.data_mitigation_pct": 4.366523399949074,
+            "iteration": 18,
+            "time_elapsed_seconds": 98.10340309143066
+        },
+        {
+            "true_ugr": 17.223176956176758,
+            "background_luminance": 6616.10546875,
+            "pixels_triggering_ugr": 2428,
+            "roughmirror.alpha.data_mitigation_pct": 4.445946216583252,
+            "iteration": 19,
+            "time_elapsed_seconds": 103.5202751159668
+        }
+    ]
+}
